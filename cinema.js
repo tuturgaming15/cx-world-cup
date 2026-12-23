@@ -1,0 +1,28 @@
+// CINÉMA : rayons du soleil, flou de vitesse, et bouffées de poussière, d'eau ou de neige.
+import * as THREE from 'three';
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+export class Cinema extends Pass {
+  constructor(source) { super(); this.source = source; this.avant = new THREE.Matrix4(); this.neuf = true;
+    this.m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, z: { value: null }, b: { value: null }, inv: { value: new THREE.Matrix4() }, av: { value: this.avant }, sol: { value: new THREE.Vector3() }, cSol: { value: new THREE.Vector3() }, ray: { value: 0 }, flou: { value: 0 }, ar: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: `varying vec2 u;uniform sampler2D t,z,b;uniform mat4 inv,av;uniform vec3 sol,cSol;uniform float ray,flou,ar;
+      float ig(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+      void main(){vec3 c=texture2D(t,u).rgb;float d=texture2D(z,u).r,j=ig(gl_FragCoord.xy);
+       if(flou>0.&&texture2D(b,u).a>.75){vec4 p=inv*vec4(vec3(u,min(d,.99995))*2.-1.,1.);p/=p.w;vec4 q=av*p;vec2 v=(u-(q.xy/q.w*.5+.5))*flou;float l=length(v*vec2(ar,1.));if(q.w>0.&&l>.0012){v*=min(1.,.045/l);vec3 s=c;float w=1.;for(int i=0;i<5;i++){vec2 k=u+v*((float(i)+j)/5.-.5);float a=step(.75,texture2D(b,k).a);s+=texture2D(t,k).rgb*a;w+=a;}c=s/w;}}
+       if(ray>0.&&distance(u*vec2(ar,1.),sol.xy*vec2(ar,1.))<1.5){vec2 dl=(sol.xy-u);float k=0.,f=1.;for(int i=0;i<16;i++){vec2 p=u+dl*((float(i)+j)/16.)*.92;vec2 e=(p-sol.xy)*vec2(ar,1.);float ci=step(.99999,texture2D(z,clamp(p,.001,.999)).r);k+=ci*f*exp(-dot(e,e)*7.);f*=.96;}
+        float pr=exp(-dot(dl*vec2(ar,1.),dl*vec2(ar,1.))*1.7);c+=cSol*k/16.*ray*(.25+.75*pr);}
+       gl_FragColor=vec4(c,1.);}` }); this.q = new FullScreenQuad(this.m); }
+  regler(cam, soleil, couleur, ray, flou) { const u = this.m.uniforms, vp = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); u.inv.value.copy(vp).invert(); if (this.neuf) { this.avant.copy(vp); this.neuf = false; } this.suivant = vp; const p = soleil.clone().multiplyScalar(500).add(cam.position).applyMatrix4(vp), face = soleil.dot(cam.getWorldDirection(new THREE.Vector3())); u.sol.value.set(p.x * .5 + .5, p.y * .5 + .5, 0); u.cSol.value.set(couleur.r, couleur.g, couleur.b); u.ray.value = face > 0 ? ray * Math.min(1, face * 2.2) : 0; u.flou.value = flou; u.ar.value = cam.aspect; }
+  render(r, w, l) { const u = this.m.uniforms; u.t.value = l.texture; u.z.value = this.source.beautyRenderTarget.depthTexture; u.b.value = this.source.beautyRenderTarget.texture; r.setRenderTarget(this.renderToScreen ? null : w); this.q.render(r); if (this.suivant) this.avant.copy(this.suivant); }
+  dispose() { this.m.dispose(); this.q.dispose(); }
+}
+/* bouffées vaporeuses : un seul maillage, éclairé à contre-jour */
+export class Bouffees {
+  constructor(scene, bruit, soleil, couleur, n) { this.n = n; this.i = 0; this.l = Array.from({ length: n }, () => ({ t: 9, d: 1 })); const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); this.b = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('a', this.a); g.setAttribute('b', this.b); g.instanceCount = 0;
+    this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { nz: { value: bruit }, sol: { value: soleil }, cs: { value: couleur }, am: { value: new THREE.Vector3(.4, .42, .46) } }, vertexShader: `attribute vec4 a,b;varying vec2 q;varying vec4 vb;varying vec3 vd;void main(){q=position.xy;vb=b;vec4 m=viewMatrix*vec4(a.xyz,1.);float r=b.x*6.28,c=cos(r),s=sin(r);m.xy+=mat2(c,s,-s,c)*position.xy*a.w;vd=a.xyz-cameraPosition;vb.y*=smoothstep(.5,2.2,-m.z);gl_Position=projectionMatrix*m;}`,
+      fragmentShader: `varying vec2 q;varying vec4 vb;varying vec3 vd;uniform sampler2D nz;uniform vec3 sol,cs,am;void main(){float r=length(q);if(r>1.)discard;vec4 n=texture2D(nz,q*.11+vb.x*7.3);float n2=texture2D(nz,q*.30+vb.x*3.1).g;float d=smoothstep(1.,.15,r+(.5-n.r)*.9)*smoothstep(.28,.66,n.r*.6+n2*.45);float a=d*vb.y;vec3 k=vb.z<.5?vec3(.50,.36,.22):vb.z<1.5?vec3(.40,.38,.35):vb.z<2.5?vec3(.92,.95,1.):vec3(.75,.62,.42);float f=pow(max(dot(normalize(vd),sol),0.),4.);vec3 c=k*(am+cs*(.16+f*.85)*(.6+.4*n2));gl_FragColor=vec4(c,a);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` }); const o = this.o = new THREE.Mesh(g, this.m); o.frustumCulled = false; o.renderOrder = 4; scene.add(o); }
+  lacher(x, y, z, vx, vy, vz, taille, duree, force, genre) { const p = this.l[this.i = (this.i + 1) % this.n]; Object.assign(p, { x, y, z, vx, vy, vz, s: taille, d: duree, f: force, k: genre, t: 0, r: Math.random() }); }
+  suivre(dt, cam) { let n = 0; const v = this.l.filter(p => (p.t += dt) < p.d); for (const p of v) { const e = Math.exp(-dt * 1.9); p.vx = p.vx * e + .25 * dt; p.vy *= e; p.vz *= e; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.q = (p.x - cam.x) ** 2 + (p.z - cam.z) ** 2; } v.sort((a, b) => b.q - a.q); for (const p of v) { const u = p.t / p.d; this.a.setXYZW(n, p.x, p.y, p.z, p.s * (.45 + 1.5 * Math.sqrt(u))); this.b.setXYZW(n++, p.r, p.f * Math.min(1, u * 9) * (1 - u) ** 1.4, p.k, 0); } this.g.instanceCount = n; this.a.needsUpdate = this.b.needsUpdate = true; }
+}
