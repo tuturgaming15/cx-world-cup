@@ -1,6 +1,6 @@
 // SOL : relief fin de la piste (ornières, bourrelets, mottes, empreintes, flaques), touffes d'herbe et débris au sol.
 import * as THREE from 'three';
-import { LEGER } from './outils.js';
+import { LEGER, ECO } from './outils.js';
 import { borne, mix, lisse, hasard, bruit, relief, surface, orniere, ecart, mod, N, PAS, X, Z, TX, TZ, LONG, PONT, GROUPES, horsSol, dansSable } from './circuit.js';
 export const CARTE = 256, DEMI = 3.2;            // demi-largeur du ruban de piste (m)
 const LIG = 84, LARG = 88, NR = 15, TRONCONS = 54; export const rangs = () => Math.ceil(LONG / LIG); const lt = () => LONG / TRONCONS;
@@ -40,7 +40,7 @@ export const glslAtlas = () => `uniform sampler2D uPi;vec2 at(vec2 q){float s=mo
 
 export function rubanPiste(M, matiere) {      // géométrie fine près du coureur, plus légère au loin
   const grille = (ns, nd) => { const p = [], ix = [], g = new THREE.InstancedBufferGeometry(); for (let i = 0; i <= ns; i++) for (let j = 0; j <= nd; j++) p.push(i / ns * lt(), (j / nd * 2 - 1) * DEMI, 0); for (let i = 0; i < ns; i++) for (let j = 0; j < nd; j++) { const a = j + i * (nd + 1), b = a + nd + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.setAttribute('s0', new THREE.InstancedBufferAttribute(new Float32Array(TRONCONS), 1)); g.instanceCount = 0; return g; };
-  const L = [[[110, 60], [140, 84], [270, 128]][M.q - 1], [40, 26]].map(([a, b]) => { const m = new THREE.Mesh(grille(a, b), matiere); m.frustumCulled = false; m.receiveShadow = true; M.scene.add(m); return m; });
+  const L = [ECO ? [70, 40] : [[110, 60], [140, 84], [270, 128]][M.q - 1], [40, 26]].map(([a, b]) => { const m = new THREE.Mesh(grille(a, b), matiere); m.frustumCulled = false; m.receiveShadow = true; M.scene.add(m); return m; });
   M.trierPiste = c => { const n = [0, 0]; for (let i = 0; i < TRONCONS; i++) { const s = (i + .5) * lt(), k = Math.floor(s / PAS) % N, dx = X[k] - c.x, dz = Z[k] - c.z; if (!M.vu(X[k], Z[k], c, 14)) continue; const p = dx * dx + dz * dz < [15, 19, 30][M.q - 1] ** 2 ? 0 : 1; L[p].geometry.attributes.s0.array[n[p]++] = i * lt(); } L.forEach((m, k) => { m.geometry.instanceCount = n[k]; m.geometry.attributes.s0.needsUpdate = true; m.visible = n[k] > 0; }); };
   M.piste = L; return L;
 }
@@ -52,7 +52,7 @@ export const sommetPiste = () => `
   float hp=(textureLod(uPi,at(vSD),1.5).r-.6)*${AMPL};vec3 pPiste=vec3(w2.x,hs+hp*bd-.10*smoothstep(2.75,3.2,abs(position.y))-.5*tb.w,w2.y);`;
 
 export function touffes(M, tex, OMBRE, LUM) {   // touffes d'herbe photographiées, au-delà des rubalises
-  const T = 46, nb = [3000, 7000, 20000][M.q - 1], pos = [], uv = [], nor = [], ind = [];
+  const T = 46, nb = ECO ? 1200 : [3000, 7000, 20000][M.q - 1], pos = [], uv = [], nor = [], ind = [];
   for (let c = 0; c < 3; c++) { const a = c * 1.047, x = Math.cos(a), z = Math.sin(a); for (let j = 0; j <= 2; j++) for (const s of [-1, 1]) { const t = j / 2; pos.push(x * s * .5 - z * t * t * .16, t, z * s * .5 + x * t * t * .16); uv.push(s * .5 + .5, t); nor.push(-z * .35, .9, x * .35); } const k = c * 6; for (let j = 0; j < 2; j++) ind.push(k + j * 2, k + j * 2 + 1, k + j * 2 + 2, k + j * 2 + 1, k + j * 2 + 3, k + j * 2 + 2); }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ind); g.setAttribute('al', new THREE.InstancedBufferAttribute(new Float32Array(nb * 4).map(() => Math.random()), 4)); g.instanceCount = nb;
   const m = new THREE.MeshStandardMaterial({ map: tex, roughness: .7, side: THREE.DoubleSide, alphaToCoverage: true, alphaTest: .12, depthWrite: false });
@@ -79,6 +79,6 @@ export function debris(M, texF, texC, OMBRE, LUM) {   // cailloux, mottes et feu
     const o = new THREE.Mesh(g, mat); o.receiveShadow = true; o.frustumCulled = false; M.scene.add(o); return o; };
   const caillou = (gr, f) => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + (bruit(p.getX(i) * f + gr, p.getY(i) * f + p.getZ(i) * f * 1.7) - .5) * .75; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } g.computeVertexNormals(); g.setIndex([...Array(p.count).keys()]); g.deleteAttribute('uv'); return g; };
   const fe = new THREE.PlaneGeometry(2, 2, 2, 2).rotateX(-Math.PI / 2); { const p = fe.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, (p.getX(i) ** 2 * .35 - p.getZ(i) ** 2 * .15)); fe.computeVertexNormals(); }
-  const K = [.4, 1, 2][M.q - 1], h = M.meteo.humide; M.uSol.sC = { value: texC };
+  const K = ECO ? .12 : [.4, 1, 2][M.q - 1], h = M.meteo.humide; M.uSol.sC = { value: texC };
   return [faire(caillou(3, 1.6), Math.round(1500 * K), new THREE.MeshStandardMaterial({ roughness: mix(.9, .35, h) }), 'motte'), faire(caillou(9, 1.1), Math.round(700 * K), new THREE.MeshStandardMaterial({ roughness: mix(.85, .3, h) }), 'caillou'), faire(fe, Math.round(2600 * K), new THREE.MeshStandardMaterial({ map: texF, alphaTest: .45, side: THREE.DoubleSide, roughness: mix(.75, .35, h) }), 'feuille')];
 }
