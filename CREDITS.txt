@@ -6,8 +6,7 @@ Enregistrements d'ambiance (Freesound, CC0 1.0) : issalcake, snakebarney, toilet
 Voix « Créateur » : imitation par ordinateur de la voix du créateur du jeu, à sa demande ; kNN-VC, Copyright (c) 2023 MediaLab, Stellenbosch University, licence MIT ; WavLM (Microsoft, MIT).
 Voix « Synthèse » : voix de synthèse Supertonic 3, Copyright (c) 2025 Supertone Inc., licence MIT.
 Casques, chaussures, vélos, maillots et marques : créations originales, sans lien avec des marques existantes.
-Feuillages : EZ-Tree, Copyright (c) 2024 Daniel Greenheck, licence MIT.
-n8ao.js : N8AO (CC0 1.0).
+Feuillages : photos de rameaux EZ-Tree, Copyright (c) 2024 Daniel Greenheck, licence MIT ; branches composées, conifères et rameaux d'hiver dessinés pour le jeu.
 three.js : licence MIT.
 Capture de mouvement : The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
