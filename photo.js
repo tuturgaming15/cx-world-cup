@@ -49,7 +49,8 @@ const CUMUL = `${COMMUN}uniform sampler2D tc,th;uniform mat4 rep,repC;uniform fl
     m/=9.;vec3 e=sqrt(max(m2/9.-m*m,0.))*1.25;bool cou=textureLod(tc,qm,0.).a<.75;
     vec4 h=(cou?repC:rep)*vec4(vec3(u-gi,zm)*2.-1.,1.);vec2 q=h.xy/h.w*.5+.5;vec3 y=ycc(c.rgb);if(h.w<=0.||q.x<0.||q.y<0.||q.x>1.||q.y>1.){gl_FragColor=vec4(c.rgb,1.);return;}
     vec3 v=ycc(cr(q).rgb),lo=max(mn,m-e),hi=min(mx,m+e),ce=(lo+hi)*.5,ex=(hi-lo)*.5+1e-4,d=(v-ce)/ex;float k=max(abs(d.x),max(abs(d.y),abs(d.z)));if(k>1.)v=ce+(v-ce)/k;
-    float vit=length((q-u)/px),a=mix(mel,.16,clamp(vit*.03,0.,1.));a=mix(a,.22,clamp((k-1.)*.25,0.,1.));gl_FragColor=vec4(rgb(mix(v,y,a)),1.);}`;
+    float vit=length((q-u)/px),a=mix(mel,.16,clamp(vit*.03,0.,1.));a=mix(a,.22,clamp((k-1.)*.25,0.,1.));if(cou)a=max(a,.30);   // coureurs : dossards et visages restent nets
+    gl_FragColor=vec4(rgb(mix(v,y,a)),1.);}`;
 /* Mise au point : le fond et l'avant-plan se floutent comme avec un vrai objectif */
 const OBJECTIF = `${COMMUN}uniform sampler2D tc;uniform float foc,ouv,maxi;
   float coc(vec2 q){float d=-pos(q,min(textureLod(tz,q,0.).r,.99999)).z;return clamp((d-foc)/d*ouv,-maxi,maxi);}
