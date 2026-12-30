@@ -41,6 +41,6 @@ const NAT = [
 ];
 const faire = (L, cat, i0, traits) => L.map(([nom, m, forts, faible, style, taille, poids, equipe, visage, cheveux, barbe, yeux, teint, lunettes, casque, velo], r) => {
   const id = i0 + r, q = {}; K.forEach((k, j) => q[k] = m + Math.round((h(id, j) - .5) * 7)); for (const k of forts.split(' ')) q[k] += 6; q[faible] -= 6; let e = m * 8 - K.reduce((a, k) => a + q[k], 0); for (let j = 0; e; j++) { q[K[j % 8]] += Math.sign(e); e -= Math.sign(e); }
-  return { id, cat, rang: r, cle: nom, nom, q, style, taille, poids, equipe, casque, velo, visage, traits: Object.fromEntries(traits.map((k, j) => [k, h(id, j + 20) > .45 ? Math.round((h(id, j + 40) - .5) * 11) / 10 : 0])), cheveux, barbe, yeux, teint, lunettes };
+  return { id, cat, rang: r, cle: nom, nom, q, style, taille, poids, equipe, casque, velo, visage, traits: Object.fromEntries(traits.map((k, j) => [k, h(id, j + 20) > .45 ? Math.round((h(id, j + 40) - .5) * 11) / 10 : 0])), cheveux, barbe, yeux, teint, lunettes: lunettes && Math.floor(h(id, 71) * 5) === 0 ? 6 : lunettes, monture: Math.floor(h(id, 63) * 5) };
 });
 export const regionaux = t => faire(REG, 'regional', 100, t), nationaux = t => faire(NAT, 'national', 200, t);
